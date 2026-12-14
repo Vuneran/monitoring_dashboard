@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Solution Items/" />
+  <Folder Name="/Элементы решения/">
+    <File Path="test.http" />
+  </Folder>
+  <Project Path="WebApplication1monitoring_dashboard/WebApplication1monitoring_dashboard.csproj" />
+</Solution>

@@ -1,12 +1,13 @@
 using WebApplication1monitoring_dashboard.Models;
 using Microsoft.EntityFrameworkCore;
+using WebApplication1monitoring_dashboard.Services;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=monitoring.db"));
-
+builder.Services.AddHostedService<DataCollectorWorker>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

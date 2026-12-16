@@ -32,21 +32,21 @@ using (var scope = app.Services.CreateScope()) //временый контейн
     {
         var source = new Source
         {
-            Name = "Open meteo Екатеренбург",
-            Url = "https://api.open-meteo.com/v1/forecast?latitude=56.8573&longitude=60.6153&current=temperature_2m",
+            Name = "Open Bitcoin",
+            Url = "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1",
             IsActive = true
         };
         var metric = new Metric
         {
-            Name = "температура",
-            Unit = "C",
-            JsonPath = "temperature_2m",
+            Name = "Валюта",
+            Unit = "USD",
+            JsonPath = "prices",
             Source = source
         };
         var threshold = new Threshold
         {
-            MinValue = -10,
-            MaxValue = 30,
+            MinValue = 40000,
+            MaxValue = 50000,
             IsEnabled = true,
             Metric = metric
         };

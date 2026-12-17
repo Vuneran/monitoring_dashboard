@@ -53,6 +53,21 @@ using (var scope = app.Services.CreateScope()) //временый контейн
         db.Thresholds.Add(threshold);
         db.SaveChanges();
     }
+    if (!db.Thresholds.Any())
+    {
+        var firstMetric = db.Metrics.First();
+        db.Thresholds.Add(new Threshold
+        {
+            MinValue = -10,
+            MaxValue = 30,
+            IsEnabled = true,
+            MetricId = firstMetric.Id
+        });
+        db.SaveChanges();
+    }
+    //var th = db.Thresholds.First();
+    //th.MaxValue = 30;
+    //db.SaveChanges();
 }
 app.MapControllers();
 app.MapStaticAssets();

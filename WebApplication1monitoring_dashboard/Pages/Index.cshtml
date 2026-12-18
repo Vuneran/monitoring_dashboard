@@ -1,16 +1,41 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Дашбоард мониторинг";
+    ViewData["Title"] = "Дашбоард мониторинга";
 }
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>Мониторинг показателей</h2>
-        <span class="badge bg success">Автообновление: 10 cек</span>
+        <span class="badge bg-success">Автообновление: 30 сек</span>
     </div>
-    <div class"card shadow-sm">
-        <div class=""card body">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Настройка порогов оповещений (Email)</h5>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Минимум</label>
+                    <input type="number" step="any" id="minInput" class="form-control" placeholder="Например: 40000">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Максимум</label>
+                    <input type="number" step="any" id="maxInput" class="form-control" placeholder="Например: 50000">
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="enabledInput">
+                        <label class="form-check-label" for="enabledInput">Оповещения включены</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button onclick="saveThreshold()" class="btn btn-primary w-100">Сохранить пороги</button>
+                </div>
+            </div>
+            <div id="saveStatus" class="text-success small mt-2" style="display:none;">Пороги сохранены в БД!</div>
+        </div>
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-body">
             <h5 class="card-title text-muted mb-3">Курс Bitcoin (USD)</h5>
             <canvas id="monitoringChart" height="100"></canvas>
         </div>
@@ -39,6 +64,7 @@
             animation: false
         }
     });
+
     async function updateChart() {
         try {
             const response = await fetch('/api/measurements');
@@ -46,12 +72,46 @@
             chart.data.labels = data.map(item => item.time);
             chart.data.datasets[0].data = data.map(item => item.value);
             chart.update();
-        }
-        catch(err)
-        {
+        } catch (err) {
             console.error('Ошибка загрузки графика:', err);
         }
     }
+    async function loadThreshold() {
+        try {
+            const res = await fetch('/api/measurements/threshold');
+            if (res.ok) {
+                const th = await res.json();
+                document.getElementById('minInput').value = th.min ?? '';
+                document.getElementById('maxInput').value = th.max ?? '';
+                document.getElementById('enabledInput').checked = th.enabled;
+            }
+        } catch (err) {
+            console.error('Ошибка загрузки порогов:', err);
+        }
+    }
+    async function saveThreshold() {
+        const minVal = document.getElementById('minInput').value;
+        const maxVal = document.getElementById('maxInput').value;
+        const enabledVal = document.getElementById('enabledInput').checked;
+
+        const res = await fetch('/api/measurements/threshold', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                min: minVal === '' ? null : parseFloat(minVal),
+                max: maxVal === '' ? null : parseFloat(maxVal),
+                enabled: enabledVal
+            })
+        });
+
+        if (res.ok) {
+            const st = document.getElementById('saveStatus');
+            st.style.display = 'block';
+            setTimeout(() => st.style.display = 'none', 3000);
+        }
+    }
+
+    loadThreshold();
     updateChart();
     setInterval(updateChart, 30000);
 </script>

@@ -4,279 +4,567 @@
     ViewData["Title"] = "Система мониторинга показателей";
 }
 
-<div class="container mt-4 mb-5">
-    <!-- Шапка дашборда -->
-    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
-        <div>
-            <h2 class="mb-0 fw-bold text-dark">Мониторинг показателей</h2>
-            <small class="text-muted">Сбор данных из внешних API, аналитика и контроль порогов</small>
+<style>
+    :root {
+    color-scheme: light;
+        --md-bg: #f4f7fc;
+        --md-surface: #ffffff;
+        --md-surface-container: #ebf0f8;
+        --md-surface-container-high: #e1e8f5;
+        --md-primary: #1a56db;
+        --md-primary-container: #dbeafe;
+        --md-on-surface: #111827;
+        --md-on-surface-variant: #4b5563;
+        --md-outline-variant: #d3dce9;
+        --md-error: #dc2626;
+        --md-error-container: #fee2e2;
+        --md-success: #059669;
+        --md-success-container: #d1fae5;
+        --md-shadow: 0 6px 24px -4px rgba(17, 24, 39, 0.06);
+        --md-shadow-hover: 0 14px 30px -6px rgba(26, 86, 219, 0.14);
+    }
+
+    [data-theme="dark"] {
+    color-scheme: dark;
+        --md-bg: #0e1219;
+        --md-surface: #171d27;
+        --md-surface-container: #202836;
+        --md-surface-container-high: #293345;
+        --md-primary: #8ab4f8;
+        --md-primary-container: #1e3a5f;
+        --md-on-surface: #f1f5f9;
+        --md-on-surface-variant: #94a3b8;
+        --md-outline-variant: #2f3b4e;
+        --md-error: #f87171;
+        --md-error-container: #451a1a;
+        --md-success: #34d399;
+        --md-success-container: #064e3b;
+        --md-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.4);
+        --md-shadow-hover: 0 14px 30px -6px rgba(138, 180, 248, 0.16);
+    }
+
+    body {
+        background-color: var(--md-bg);
+        color: var(--md-on-surface);
+        transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    header nav.navbar {
+        display: none !important;
+    }
+
+    @@keyframes m3FadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .m3-anim {
+        animation: m3FadeUp 0.45s cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    .m3-d1 {
+        animation-delay: 0.05s;
+    }
+
+    .m3-d2 {
+        animation-delay: 0.12s;
+    }
+
+    .m3-d3 {
+        animation-delay: 0.19s;
+    }
+
+    .m3-d4 {
+        animation-delay: 0.26s;
+    }
+
+    .m3-card {
+        background-color: var(--md-surface);
+        border: 1px solid var(--md-outline-variant);
+        border-radius: 28px;
+        padding: 24px;
+        box-shadow: var(--md-shadow);
+        transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+
+    .m3-stat {
+        background-color: var(--md-surface);
+        border: 1px solid var(--md-outline-variant);
+        border-radius: 24px;
+        padding: 20px 22px;
+        box-shadow: var(--md-shadow);
+        transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.25s ease;
+    }
+
+        .m3-stat:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--md-shadow-hover);
+        }
+
+    .m3-badge-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 15px;
+        background-color: var(--md-primary-container);
+        color: var(--md-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .m3-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--md-on-surface-variant);
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .m3-field {
+        background-color: var(--md-surface-container) !important;
+        color: var(--md-on-surface) !important;
+        border: 1px solid transparent !important;
+        border-radius: 16px !important;
+        padding: 11px 16px !important;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .m3-field:focus {
+            border-color: var(--md-primary) !important;
+            box-shadow: 0 0 0 3px var(--md-primary-container) !important;
+            outline: none;
+        }
+
+    .m3-btn-primary {
+        background-color: var(--md-primary);
+        color: #ffffff;
+        border: none;
+        border-radius: 999px;
+        padding: 11px 24px;
+        font-weight: 600;
+        transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    [data-theme="dark"] .m3-btn-primary {
+        color: #0c1a30;
+    }
+
+    .m3-btn-primary:hover {
+        filter: brightness(1.08);
+        box-shadow: 0 6px 18px rgba(26, 86, 219, 0.28);
+        transform: translateY(-1px);
+    }
+
+    .m3-btn-tonal {
+        background-color: var(--md-surface-container);
+        color: var(--md-on-surface);
+        border: 1px solid var(--md-outline-variant);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+        .m3-btn-tonal:hover {
+            background-color: var(--md-surface-container-high);
+            transform: translateY(-1px);
+        }
+
+    .m3-btn-danger {
+        background-color: var(--md-error-container);
+        color: var(--md-error);
+        border: none;
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .m3-live {
+        background-color: var(--md-success-container);
+        color: var(--md-success);
+        border-radius: 999px;
+        padding: 9px 16px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .m3-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--md-success);
+        animation: m3Pulse 1.8s infinite;
+    }
+
+    @@keyframes m3Pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.6);
+        }
+
+        70% {
+            box-shadow: 0 0 0 8px rgba(5, 150, 105, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
+        }
+    }
+
+    .m3-toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background-color: #1e293b;
+        color: #f8fafc;
+        padding: 14px 22px;
+        border-radius: 18px;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+        display: none;
+        z-index: 1050;
+        font-weight: 500;
+        animation: m3FadeUp 0.3s ease;
+    }
+</style>
+
+<div class="container py-4 mb-5" style="max-width: 1280px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 m3-anim">
+        <div class="d-flex align-items-center gap-3">
+            <div class="m3-badge-icon" style="width: 52px; height: 52px; border-radius: 18px;">📊</div>
+            <div>
+                <h3 class="mb-0 fw-bold">Пульс Данных</h3>
+                <small style="color: var(--md-on-surface-variant);">Мониторинг API, аналитика трендов и контроль порогов</small>
+            </div>
         </div>
-        <div class="d-flex gap-2 align-items-center">
-            <button onclick="toggleErrorLog()" class="btn btn-outline-danger btn-sm">
-                Журнал сбоев API
-            </button>
-            <span class="badge bg-success py-2 px-3">Live: 15 сек</span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button onclick="toggleTheme()" class="m3-btn-tonal" id="themeBtn">☀️ Светлая тема</button>
+            <button onclick="toggleErrorLog()" class="m3-btn-danger">⚠️ Журнал сбоев</button>
+            <div class="m3-live"><span class="m3-dot"></span>Live • 60с</div>
         </div>
+
     </div>
 
-    <!-- Панель просмотра лога ошибок (error.log) -->
-    <div id="errorLogCard" class="card border-danger shadow-sm mb-4" style="display:none;">
-        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
-            <span>Журнал ошибок внешнего API (error.log)</span>
-            <button onclick="toggleErrorLog()" class="btn-close btn-close-white btn-sm"></button>
+    <div id="errorLogCard" class="m3-card mb-4" style="display:none; border-color: var(--md-error);">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold" style="color: var(--md-error);">Журнал отказов внешнего API (error.log)</span>
+            <button onclick="toggleErrorLog()" class="m3-btn-tonal py-1 px-3">Закрыть</button>
         </div>
-        <div class="card-body bg-dark text-light">
-            <pre id="errorLogContent" class="mb-0 small" style="max-height: 180px; overflow-y: auto;">Загрузка...</pre>
-        </div>
+        <pre id="errorLogContent" class="mb-0 p-3 rounded-4 small" style="background: #0f172a; color: #e2e8f0; max-height: 180px; overflow-y: auto;">Загрузка...</pre>
     </div>
-
-    <!-- 1. Панель фильтров (Источник, Метрика, Диапазон дат) -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Источник данных</label>
-                    <select id="sourceSelect" onchange="onSourceChange()" class="form-select"></select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Метрика (статистика и пороги)</label>
-                    <select id="metricSelect" onchange="onMetricChange()" class="form-select"></select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">Период С</label>
-                    <input type="datetime-local" id="dateFrom" onchange="updateDashboard()" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">Период ПО</label>
-                    <input type="datetime-local" id="dateTo" onchange="updateDashboard()" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <button onclick="resetFilters()" class="btn btn-outline-secondary w-100">Сбросить</button>
-                </div>
+    <div class="m3-card mb-4 m3-anim m3-d1">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="m3-label">Источник данных</label>
+                <select id="sourceSelect" onchange="onSourceChange()" class="form-select m3-field"></select>
+            </div>
+            <div class="col-md-3">
+                <label class="m3-label">Активная метрика</label>
+                <select id="metricSelect" onchange="onMetricChange()" class="form-select m3-field"></select>
+            </div>
+            <div class="col-md-2">
+                <label class="m3-label">Период С</label>
+                <input type="datetime-local" id="dateFrom" onchange="updateDashboard()" class="form-control m3-field">
+            </div>
+            <div class="col-md-2">
+                <label class="m3-label">Период ПО</label>
+                <input type="datetime-local" id="dateTo" onchange="updateDashboard()" class="form-control m3-field">
+            </div>
+            <div class="col-md-2">
+                <button onclick="resetFilters()" class="m3-btn-tonal w-100">Сбросить</button>
             </div>
         </div>
     </div>
 
-    <!-- 2. Карточки агрегатов за период -->
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4 m3-anim m3-d2">
         <div class="col-md-3">
-            <div class="card shadow-sm border-start border-primary border-4 h-100">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase">Среднее значение</div>
-                    <h3 id="statAvg" class="mt-2 mb-0 fw-bold">—</h3>
-                </div>
+            <div class="m3-stat h-100">
+                <div class="m3-badge-icon mb-2">∑</div>
+                <div class="m3-label">Среднее за период</div>
+                <h3 id="statAvg" class="mb-0 fw-bold">—</h3>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card shadow-sm border-start border-info border-4 h-100">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase">Минимум за период</div>
-                    <h3 id="statMin" class="mt-2 mb-0 fw-bold">—</h3>
-                </div>
+            <div class="m3-stat h-100">
+                <div class="m3-badge-icon mb-2">↓</div>
+                <div class="m3-label">Минимум</div>
+                <h3 id="statMin" class="mb-0 fw-bold">—</h3>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card shadow-sm border-start border-warning border-4 h-100">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase">Максимум за период</div>
-                    <h3 id="statMax" class="mt-2 mb-0 fw-bold">—</h3>
-                </div>
+            <div class="m3-stat h-100">
+                <div class="m3-badge-icon mb-2">↑</div>
+                <div class="m3-label">Максимум</div>
+                <h3 id="statMax" class="mb-0 fw-bold">—</h3>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card shadow-sm border-start border-success border-4 h-100">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase">Направление тренда</div>
-                    <h4 id="statTrend" class="mt-2 mb-0 fw-bold">—</h4>
-                </div>
+            <div class="m3-stat h-100">
+                <div class="m3-badge-icon mb-2">📈</div>
+                <div class="m3-label">Динамика / Тренд</div>
+                <h4 id="statTrend" class="mb-0 fw-bold">—</h4>
             </div>
         </div>
     </div>
 
-    <!-- 3. Настройка порогов оповещений -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <h5 class="card-title mb-3">Контроль порогов и Email-оповещения</h5>
-            <div class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label">Нижний порог (Min)</label>
-                    <input type="number" step="any" id="minInput" class="form-control">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Верхний порог (Max)</label>
-                    <input type="number" step="any" id="maxInput" class="form-control">
-                </div>
-                <div class="col-md-3">
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="enabledInput">
-                        <label class="form-check-label" for="enabledInput">Отправлять письма при выходе</label>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <button onclick="saveThreshold()" class="btn btn-primary w-100">Сохранить настройки</button>
-                </div>
+    <div class="m3-card mb-4 m3-anim m3-d3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="mb-0 fw-bold">График показателей в реальном времени</h5>
+                <small style="color: var(--md-on-surface-variant);">Наведите курсор на линию для просмотра точных значений</small>
             </div>
-            <div id="saveStatus" class="text-success small mt-2 fw-semibold" style="display:none;">
-                Новые границы успешно сохранены!
-            </div>
+        </div>
+        <div style="height: 360px;">
+            <canvas id="monitoringChart"></canvas>
         </div>
     </div>
 
-    <!-- 4. График динамики -->
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <h5 class="card-title text-muted mb-3">График показателей в реальном времени</h5>
-            <canvas id="monitoringChart" height="110"></canvas>
+    <div class="m3-card m3-anim m3-d4">
+        <h5 class="fw-bold mb-3">🔔 Правила порогов и Email-уведомления</h5>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="m3-label">Нижняя граница (Min)</label>
+                <input type="number" step="any" id="minInput" class="form-control m3-field">
+            </div>
+            <div class="col-md-3">
+                <label class="m3-label">Верхняя граница (Max)</label>
+                <input type="number" step="any" id="maxInput" class="form-control m3-field">
+            </div>
+            <div class="col-md-3">
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" id="enabledInput" style="width: 46px; height: 24px; cursor: pointer;">
+                    <label class="form-check-label fw-semibold ms-2" for="enabledInput">Email-оповещения</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <button onclick="saveThreshold()" class="m3-btn-primary w-100">Сохранить правила</button>
+            </div>
         </div>
     </div>
 </div>
 
+<div id="m3Toast" class="m3-toast">✓ Правила порогов сохранены</div>
+
 <script src="~/js/Chart.js/chart.umd.min.js"></script>
 <script>
-const colors = ['#0d6efd', '#6f42c1', '#198754', '#dc3545', '#fd7e14'];
-const ctx = document.getElementById('monitoringChart').getContext('2d');
+    const m3Palette = [
+        { line: '#2563eb', fill: 'rgba(37, 99, 235, 0.14)' },
+        { line: '#7c3aed', fill: 'rgba(124, 58, 237, 0.14)' },
+        { line: '#059669', fill: 'rgba(5, 150, 105, 0.14)' },
+        { line: '#e11d48', fill: 'rgba(225, 29, 72, 0.14)' }
+    ];
 
-const chart = new Chart(ctx, {
-    type: 'line',
-    data: { labels: [], datasets: [] },
-    options: {
-        responsive: true,
-        animation: false,
-        interaction: { mode: 'index', intersect: false },
-        scales: {
-            y0: { type: 'linear', position: 'left', title: { display: true, text: 'Ось 1' } },
-            y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false },
-            y2: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false },
-            y3: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false }
+    const ctx = document.getElementById('monitoringChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 400 },
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { usePointStyle: true, pointStyle: 'circle', padding: 18, font: { weight: '600' } }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                    padding: 14,
+                    cornerRadius: 16
+                }
+            },
+            scales: {
+                x:  { grid: { display: false } },
+                y0: { type: 'linear', position: 'left', grid: { color: 'rgba(148, 163, 184, 0.15)' } },
+                y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false },
+                y2: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false },
+                y3: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false }
+            }
         }
-    }
-});
+    });
 
-async function loadSources() {
-    const res = await fetch('/api/measurements/sources');
-    const sources = await res.json();
-    const select = document.getElementById('sourceSelect');
-    select.innerHTML = `<option value="">Все источники</option>` +
-        sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-}
+    function toggleTheme() {
+        const html = document.documentElement;
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        document.getElementById('themeBtn').innerText = isDark ? '🌙 Тёмная тема' : '☀️ Светлая тема';
 
-async function loadMetrics() {
-    const sourceId = document.getElementById('sourceSelect').value;
-    const url = sourceId ? `/api/measurements/metrics?sourceId=${sourceId}` : '/api/measurements/metrics';
-    const res = await fetch(url);
-    const metrics = await res.json();
-    const select = document.getElementById('metricSelect');
-    select.innerHTML = metrics.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-}
-
-async function updateDashboard() {
-    const sourceId = document.getElementById('sourceSelect').value;
-    const metricId = document.getElementById('metricSelect').value;
-    const from = document.getElementById('dateFrom').value;
-    const to = document.getElementById('dateTo').value;
-
-    let url = `/api/measurements?metricId=${metricId}`;
-    if (sourceId) url += `&sourceId=${sourceId}`;
-    if (from) url += `&from=${encodeURIComponent(from)}`;
-    if (to) url += `&to=${encodeURIComponent(to)}`;
-
-    const res = await fetch(url);
-    const result = await res.json();
-
-    const activeSeries = result.series.find(s => s.metricId == metricId);
-    const unit = activeSeries ? activeSeries.unit : '';
-
-    document.getElementById('statAvg').innerText = `${result.stats.avg} ${unit}`;
-    document.getElementById('statMin').innerText = `${result.stats.min} ${unit}`;
-    document.getElementById('statMax').innerText = `${result.stats.max} ${unit}`;
-    document.getElementById('statTrend').innerText = result.stats.trend;
-
-    const seriesWithPoints = result.series.filter(s => s.points.length > 0);
-    if (seriesWithPoints.length > 0) {
-        chart.data.labels = seriesWithPoints[0].points.map(p => p.time);
-        chart.data.datasets = seriesWithPoints.map((s, idx) => ({
-            label: `${s.name} (${s.unit})`,
-            data: s.points.map(p => p.value),
-            borderColor: colors[idx % colors.length],
-            backgroundColor: colors[idx % colors.length],
-            yAxisID: `y${idx % 4}`,
-            tension: 0.3,
-            borderWidth: 2
-        }));
-
-        chart.options.scales.y0.title.text = seriesWithPoints[0] ? `${seriesWithPoints[0].name} (${seriesWithPoints[0].unit})` : '';
-        chart.options.scales.y1.display = seriesWithPoints.length > 1;
-        chart.options.scales.y1.title.text = seriesWithPoints[1] ? `${seriesWithPoints[1].name} (${seriesWithPoints[1].unit})` : '';
-        chart.options.scales.y2.display = seriesWithPoints.length > 2;
-        chart.options.scales.y3.display = seriesWithPoints.length > 3;
+        const color = isDark ? '#4b5563' : '#94a3b8';
+        chart.options.plugins.legend.labels.color = color;
+        chart.options.scales.x.ticks.color = color;
+        chart.options.scales.y0.ticks.color = color;
+        chart.options.scales.y1.ticks.color = color;
         chart.update();
     }
-}
-async function loadThreshold() {
-    const metricId = document.getElementById('metricSelect').value;
-    if (!metricId) return;
-    const res = await fetch('/api/measurements / threshold ? metricId = ${ metricId }');
-    if (res.ok) {
-        const th = await res.json();
-        document.getElementById('minInput').value = th.min ?? '';
-        document.getElementById('maxInput').value = th.max ?? '';
-        document.getElementById('enabledInput').checked = th.enabled;
+
+    async function loadSources() {
+        const res = await fetch('/api/measurements/sources');
+        const sources = await res.json();
+        const select = document.getElementById('sourceSelect');
+        select.innerHTML = `<option value="">Все источники</option>` +
+            sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
     }
-}
-async function saveThreshold() {
-    const metricId = parseInt(document.getElementById('metricSelect').value);
-    const minVal = document.getElementById('minInput').value;
-    const maxVal = document.getElementById('maxInput').value;
-    const enabledVal = document.getElementById('enabledInput').checked;
-    const res = await fetch('/api/measurements/threshold', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            metricId: metricId,
-            min: minVal === '' ? null : parseFloat(minVal),
-            max: maxVal === '' ? null : parseFloat(maxVal),
-            enabled: enabledVal
-        })
-    });
-    if (res.ok) {
-        const st = document.getElementById('saveStatus');
-        st.style.display = 'block';
-        setTimeout(() => st.style.display = 'none', 3000);
+
+    async function loadMetrics() {
+        const sourceId = document.getElementById('sourceSelect').value;
+        const url = sourceId ? `/api/measurements/metrics?sourceId=${sourceId}` : '/api/measurements/metrics';
+        const res = await fetch(url);
+        const metrics = await res.json();
+        const select = document.getElementById('metricSelect');
+        select.innerHTML = metrics.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
     }
-}
-async function toggleErrorLog() {
-    const card = document.getElementById('errorLogCard');
-    if (card.style.display === 'none') {
-        card.style.display = 'block';
-        const res = await fetch('/api/measurements/error');
-        const data = await res.json();
-        document.getElementById('errorLogContent').innerText = data.log;
-    } else {
-        card.style.display = 'none';
+
+    async function updateDashboard() {
+        const sourceId = document.getElementById('sourceSelect').value;
+        const metricId = document.getElementById('metricSelect').value;
+        const from = document.getElementById('dateFrom').value;
+        const to = document.getElementById('dateTo').value;
+
+        let url = `/api/measurements?metricId=${metricId}`;
+        if (sourceId) url += `&sourceId=${sourceId}`;
+        if (from) url += `&from=${encodeURIComponent(from)}`;
+        if (to) url += `&to=${encodeURIComponent(to)}`;
+
+        const res = await fetch(url);
+        const result = await res.json();
+
+        const activeSeries = result.series.find(s => s.metricId == metricId);
+        const unit = activeSeries ? activeSeries.unit : '';
+
+        document.getElementById('statAvg').innerText = `${result.stats.avg} ${unit}`;
+        document.getElementById('statMin').innerText = `${result.stats.min} ${unit}`;
+        document.getElementById('statMax').innerText = `${result.stats.max} ${unit}`;
+        document.getElementById('statTrend').innerText = result.stats.trend;
+
+        const seriesWithPoints = result.series.filter(s => s.points.length > 0);
+        if (seriesWithPoints.length > 0) {
+            chart.data.labels = seriesWithPoints[0].points.map(p => p.time);
+            chart.data.datasets = seriesWithPoints.map((s, idx) => {
+                const c = m3Palette[idx % m3Palette.length];
+                return {
+                    label: `${s.name} (${s.unit})`,
+                    data: s.points.map(p => p.value),
+                    borderColor: c.line,
+                    backgroundColor: c.fill,
+                    fill: seriesWithPoints.length === 1,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                    yAxisID: `y${idx % 4}`,
+                    tension: 0.35,
+                    borderWidth: 2.5
+                };
+            });
+
+            chart.options.scales.y1.display = seriesWithPoints.length > 1;
+            chart.options.scales.y2.display = seriesWithPoints.length > 2;
+            chart.options.scales.y3.display = seriesWithPoints.length > 3;
+            chart.update();
+        }
     }
-}
-async function onSourceChange() {
-    await loadMetrics();
-    await loadThreshold();
-    await updateDashboard();
-}
-async function onMetricChange() {
-    await loadThreshold();
-    await updateDashboard();
-}
-async function resetFilters() {
-    document.getElementById('sourceSelect').value = '';
-    document.getElementById('dateFrom').value = '';
-    document.getElementById('dateTo').value = '';
-    await loadMetrics();
-    await loadThreshold();
-    await updateDashboard();
-}
-(async () => {
-    await loadSources();
-    await loadMetrics();
-    await loadThreshold();
-    await updateDashboard();
-    setInterval(updateDashboard, 15000);
-})();
+
+    async function loadThreshold() {
+        const metricId = document.getElementById('metricSelect').value;
+        if (!metricId) return;
+        const res = await fetch(`/api/measurements/threshold?metricId=${metricId}`);
+        if (res.ok) {
+            const th = await res.json();
+            document.getElementById('minInput').value = th.min ?? '';
+            document.getElementById('maxInput').value = th.max ?? '';
+            document.getElementById('enabledInput').checked = th.enabled;
+        }
+    }
+
+    async function saveThreshold() {
+        const metricId = parseInt(document.getElementById('metricSelect').value);
+        const minVal = document.getElementById('minInput').value;
+        const maxVal = document.getElementById('maxInput').value;
+        const enabledVal = document.getElementById('enabledInput').checked;
+
+        const res = await fetch('/api/measurements/threshold', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                metricId: metricId,
+                min: minVal === '' ? null : parseFloat(minVal),
+                max: maxVal === '' ? null : parseFloat(maxVal),
+                enabled: enabledVal
+            })
+        });
+
+        if (res.ok) {
+            const toast = document.getElementById('m3Toast');
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3200);
+        }
+    }
+
+    async function toggleErrorLog() {
+        const card = document.getElementById('errorLogCard');
+        if (card.style.display === 'none') {
+            card.style.display = 'block';
+            const res = await fetch('/api/measurements/error');
+            const data = await res.json();
+            document.getElementById('errorLogContent').innerText = data.log;
+        } else {
+            card.style.display = 'none';
+        }
+    }
+
+    async function onSourceChange() {
+        await loadMetrics();
+        await loadThreshold();
+        await updateDashboard();
+    }
+
+    async function onMetricChange() {
+        await loadThreshold();
+        await updateDashboard();
+    }
+
+    async function resetFilters() {
+        document.getElementById('sourceSelect').value = '';
+        document.getElementById('dateFrom').value = '';
+        document.getElementById('dateTo').value = '';
+        await loadMetrics();
+        await loadThreshold();
+        await updateDashboard();
+    }
+
+    (async () => {
+        await loadSources();
+        await loadMetrics();
+        await loadThreshold();
+        await updateDashboard();
+        setInterval(updateDashboard, 15000);
+    })();
+    // Включаем тёмную тему сразу при загрузке страницы
+    document.documentElement.setAttribute('data-theme', 'dark');
+    chart.options.plugins.legend.labels.color = '#94a3b8';
+    chart.options.scales.x.ticks.color = '#94a3b8';
+    chart.options.scales.y0.ticks.color = '#94a3b8';
+    chart.options.scales.y1.ticks.color = '#94a3b8';
+
+    (async () => {
+        await loadSources();
+        await loadMetrics();
+        await loadThreshold();
+        await updateDashboard();
+        setInterval(updateDashboard, 60000);
+    })();
 </script>
+

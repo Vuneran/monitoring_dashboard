@@ -13,7 +13,7 @@ namespace WebApplication1monitoring_dashboard.Models
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
-        public string Url { get; set; }
+        public string Url { get; set; } = string.Empty;
         public bool IsActive { get; set; } = true;
         public List<Metric> Metrics { get; set; } = new(); //связь один к многим
     }
@@ -22,7 +22,7 @@ namespace WebApplication1monitoring_dashboard.Models
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
-        public string JsonPath { get; set; }
+        public string JsonPath { get; set; } = string.Empty;
         public int SourceId { get; set; }
         public Source? Source { get; set; }
         public List<Measurement> Measurements { get; set; } = new();

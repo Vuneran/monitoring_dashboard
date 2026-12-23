@@ -27,30 +27,46 @@ app.UseAuthorization();
 using (var scope = app.Services.CreateScope()) //временый контейнер сервисов
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    //db.Database.EnsureDeleted(); //удалить бд
     db.Database.EnsureCreated(); //проверка на сущ файла бд
     if(!db.Sources.Any())
     {
         var source = new Source
         {
-            Name = "Open Bitcoin",
-            Url = "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1",
+            Name = "Open Crypto",
+            Url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd",
             IsActive = true
         };
-        var metric = new Metric
+        var btc = new Metric { Name = "Bitcoin", Unit = "USD", JsonPath = "bitcoin", Source = source };
+        var eth = new Metric { Name = "Ethereum", Unit = "USD", JsonPath = "ethereum", Source = source };
+        var sol = new Metric { Name = "Solana", Unit = "USD", JsonPath = "solana", Source = source };
+        db.Thresholds.AddRange(
+            new Threshold { MinValue = 40000, MaxValue = 50000, IsEnabled = true, Metric = btc },
+            new Threshold { MinValue = 1000, MaxValue = 2500, IsEnabled = true, Metric = eth },
+            new Threshold { MinValue = 40, MaxValue = 100, IsEnabled = true, Metric = sol }
+            );
+        db.SaveChanges();
+    }
+    if(!db.Sources.Any(s => s.Name == "Open-Meteo Москва"))
+    {
+        var weathersource = new Source
         {
-            Name = "Валюта",
-            Unit = "USD",
-            JsonPath = "prices",
-            Source = source
+            Name = "Open-Meteo Москва",
+            Url = "https://api.open-meteo.com/v1/forecast?latitude=55.752&longitude=37.6178&current=temperature_2m",
+            IsActive = true
         };
-        var threshold = new Threshold
+        var tempMetric = new Metric
         {
-            MinValue = 40000,
-            MaxValue = 50000,
-            IsEnabled = true,
-            Metric = metric
+            Name = "температура",
+            Unit = "C",
+            JsonPath = "temperature_2m",
+            Source = weathersource,
+            Threshold = new Threshold
+            {
+                MinValue = -25, MaxValue = 30, IsEnabled = true,
+            }
         };
-        db.Thresholds.Add(threshold);
+        db.Metrics.Add(tempMetric);
         db.SaveChanges();
     }
     if (!db.Thresholds.Any())
@@ -65,9 +81,6 @@ using (var scope = app.Services.CreateScope()) //временый контейн
         });
         db.SaveChanges();
     }
-    //var th = db.Thresholds.First();
-    //th.MaxValue = 30;
-    //db.SaveChanges();
 }
 app.MapControllers();
 app.MapStaticAssets();

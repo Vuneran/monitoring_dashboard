@@ -21,6 +21,31 @@ namespace WebApplication1monitoring_dashboard.Services
                 await CollectDataAsync(stoppingToken);
             }
         }
+        private async Task<string?> FetchJsonWithRetryAsync(string url, string metricName, CancellationToken ct)
+        {
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
+                    return await _httpClient.GetStringAsync(url, ct);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"Попытка {attempt}/3 для {metricName} не удалась: {ex.Message}");
+                    if (attempt == 3)
+                    {
+                        string logLine = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Критический сбой ({metricName}) по адресу {url}: {ex.Message}\n";
+                        await File.AppendAllTextAsync("error.log", logLine, ct);
+                        _logger.LogError($"Все 3 попытки закончились, ошибка записана в лог error.log");
+                    }
+                    else
+                    {
+                        await Task.Delay(2000, ct);
+                    }
+                }
+            }
+            return null;
+        }
         private async Task CollectDataAsync(CancellationToken stoppingToken)
         {
             //Открыть сеанс бд
@@ -33,19 +58,19 @@ namespace WebApplication1monitoring_dashboard.Services
                 try
                 {
                     //скач текст ответа
-                    var json = await _httpClient.GetStringAsync(metric.Source!.Url, stoppingToken);
+                    var json = await FetchJsonWithRetryAsync(metric.Source!.Url, metric.Name, stoppingToken);
+                    if (json == null)
+                        continue;
                     //вытащить число из json
                     using var doc = JsonDocument.Parse(json);
                     double value;
-                    if (metric.JsonPath == "prices")
+                    if(metric.JsonPath == "temperature_2m")
                     {
-                        var pricesArray = doc.RootElement.GetProperty("prices");
-                        var lastItem = pricesArray[pricesArray.GetArrayLength() - 1];
-                        value = lastItem[1].GetDouble();
+                        value = doc.RootElement.GetProperty("current").GetProperty("temperature_2m").GetDouble();
                     }
                     else
                     {
-                        value = doc.RootElement.GetProperty("current").GetProperty(metric.JsonPath).GetDouble();
+                        value = doc.RootElement.GetProperty(metric.JsonPath).GetProperty("usd").GetDouble();
                     }
                     var measurement = new Measurement
                     {

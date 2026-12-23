@@ -1,117 +1,282 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Дашбоард мониторинга";
+    ViewData["Title"] = "Система мониторинга показателей";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Мониторинг показателей</h2>
-        <span class="badge bg-success">Автообновление: 30 сек</span>
+<div class="container mt-4 mb-5">
+    <!-- Шапка дашборда -->
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="mb-0 fw-bold text-dark">Мониторинг показателей</h2>
+            <small class="text-muted">Сбор данных из внешних API, аналитика и контроль порогов</small>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <button onclick="toggleErrorLog()" class="btn btn-outline-danger btn-sm">
+                Журнал сбоев API
+            </button>
+            <span class="badge bg-success py-2 px-3">Live: 15 сек</span>
+        </div>
     </div>
+
+    <!-- Панель просмотра лога ошибок (error.log) -->
+    <div id="errorLogCard" class="card border-danger shadow-sm mb-4" style="display:none;">
+        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+            <span>Журнал ошибок внешнего API (error.log)</span>
+            <button onclick="toggleErrorLog()" class="btn-close btn-close-white btn-sm"></button>
+        </div>
+        <div class="card-body bg-dark text-light">
+            <pre id="errorLogContent" class="mb-0 small" style="max-height: 180px; overflow-y: auto;">Загрузка...</pre>
+        </div>
+    </div>
+
+    <!-- 1. Панель фильтров (Источник, Метрика, Диапазон дат) -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <h5 class="card-title mb-3">Настройка порогов оповещений (Email)</h5>
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label">Минимум</label>
-                    <input type="number" step="any" id="minInput" class="form-control" placeholder="Например: 40000">
+                    <label class="form-label fw-semibold">Источник данных</label>
+                    <select id="sourceSelect" onchange="onSourceChange()" class="form-select"></select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Максимум</label>
-                    <input type="number" step="any" id="maxInput" class="form-control" placeholder="Например: 50000">
+                    <label class="form-label fw-semibold">Метрика (статистика и пороги)</label>
+                    <select id="metricSelect" onchange="onMetricChange()" class="form-select"></select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Период С</label>
+                    <input type="datetime-local" id="dateFrom" onchange="updateDashboard()" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Период ПО</label>
+                    <input type="datetime-local" id="dateTo" onchange="updateDashboard()" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <button onclick="resetFilters()" class="btn btn-outline-secondary w-100">Сбросить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Карточки агрегатов за период -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-primary border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Среднее значение</div>
+                    <h3 id="statAvg" class="mt-2 mb-0 fw-bold">—</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-info border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Минимум за период</div>
+                    <h3 id="statMin" class="mt-2 mb-0 fw-bold">—</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-warning border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Максимум за период</div>
+                    <h3 id="statMax" class="mt-2 mb-0 fw-bold">—</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-start border-success border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Направление тренда</div>
+                    <h4 id="statTrend" class="mt-2 mb-0 fw-bold">—</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Настройка порогов оповещений -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Контроль порогов и Email-оповещения</h5>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Нижний порог (Min)</label>
+                    <input type="number" step="any" id="minInput" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Верхний порог (Max)</label>
+                    <input type="number" step="any" id="maxInput" class="form-control">
                 </div>
                 <div class="col-md-3">
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="enabledInput">
-                        <label class="form-check-label" for="enabledInput">Оповещения включены</label>
+                        <label class="form-check-label" for="enabledInput">Отправлять письма при выходе</label>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <button onclick="saveThreshold()" class="btn btn-primary w-100">Сохранить пороги</button>
+                    <button onclick="saveThreshold()" class="btn btn-primary w-100">Сохранить настройки</button>
                 </div>
             </div>
-            <div id="saveStatus" class="text-success small mt-2" style="display:none;">Пороги сохранены в БД!</div>
+            <div id="saveStatus" class="text-success small mt-2 fw-semibold" style="display:none;">
+                Новые границы успешно сохранены!
+            </div>
         </div>
     </div>
+
+    <!-- 4. График динамики -->
     <div class="card shadow-sm">
         <div class="card-body">
-            <h5 class="card-title text-muted mb-3">Курс Bitcoin (USD)</h5>
-            <canvas id="monitoringChart" height="100"></canvas>
+            <h5 class="card-title text-muted mb-3">График показателей в реальном времени</h5>
+            <canvas id="monitoringChart" height="110"></canvas>
         </div>
     </div>
 </div>
 
 <script src="~/js/Chart.js/chart.umd.min.js"></script>
 <script>
-    const ctx = document.getElementById('monitoringChart').getContext('2d');
-    const chart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: [],
-            datasets: [{
-                label: 'Курс (USD)',
-                data: [],
-                borderColor: '#0d6efd',
-                backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                borderWidth: 2,
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            animation: false
+const colors = ['#0d6efd', '#6f42c1', '#198754', '#dc3545', '#fd7e14'];
+const ctx = document.getElementById('monitoringChart').getContext('2d');
+
+const chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [] },
+    options: {
+        responsive: true,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+            y0: { type: 'linear', position: 'left', title: { display: true, text: 'Ось 1' } },
+            y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false },
+            y2: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false },
+            y3: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, display: false }
         }
+    }
+});
+
+async function loadSources() {
+    const res = await fetch('/api/measurements/sources');
+    const sources = await res.json();
+    const select = document.getElementById('sourceSelect');
+    select.innerHTML = `<option value="">Все источники</option>` +
+        sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+async function loadMetrics() {
+    const sourceId = document.getElementById('sourceSelect').value;
+    const url = sourceId ? `/api/measurements/metrics?sourceId=${sourceId}` : '/api/measurements/metrics';
+    const res = await fetch(url);
+    const metrics = await res.json();
+    const select = document.getElementById('metricSelect');
+    select.innerHTML = metrics.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+}
+
+async function updateDashboard() {
+    const sourceId = document.getElementById('sourceSelect').value;
+    const metricId = document.getElementById('metricSelect').value;
+    const from = document.getElementById('dateFrom').value;
+    const to = document.getElementById('dateTo').value;
+
+    let url = `/api/measurements?metricId=${metricId}`;
+    if (sourceId) url += `&sourceId=${sourceId}`;
+    if (from) url += `&from=${encodeURIComponent(from)}`;
+    if (to) url += `&to=${encodeURIComponent(to)}`;
+
+    const res = await fetch(url);
+    const result = await res.json();
+
+    const activeSeries = result.series.find(s => s.metricId == metricId);
+    const unit = activeSeries ? activeSeries.unit : '';
+
+    document.getElementById('statAvg').innerText = `${result.stats.avg} ${unit}`;
+    document.getElementById('statMin').innerText = `${result.stats.min} ${unit}`;
+    document.getElementById('statMax').innerText = `${result.stats.max} ${unit}`;
+    document.getElementById('statTrend').innerText = result.stats.trend;
+
+    const seriesWithPoints = result.series.filter(s => s.points.length > 0);
+    if (seriesWithPoints.length > 0) {
+        chart.data.labels = seriesWithPoints[0].points.map(p => p.time);
+        chart.data.datasets = seriesWithPoints.map((s, idx) => ({
+            label: `${s.name} (${s.unit})`,
+            data: s.points.map(p => p.value),
+            borderColor: colors[idx % colors.length],
+            backgroundColor: colors[idx % colors.length],
+            yAxisID: `y${idx % 4}`,
+            tension: 0.3,
+            borderWidth: 2
+        }));
+
+        chart.options.scales.y0.title.text = seriesWithPoints[0] ? `${seriesWithPoints[0].name} (${seriesWithPoints[0].unit})` : '';
+        chart.options.scales.y1.display = seriesWithPoints.length > 1;
+        chart.options.scales.y1.title.text = seriesWithPoints[1] ? `${seriesWithPoints[1].name} (${seriesWithPoints[1].unit})` : '';
+        chart.options.scales.y2.display = seriesWithPoints.length > 2;
+        chart.options.scales.y3.display = seriesWithPoints.length > 3;
+        chart.update();
+    }
+}
+async function loadThreshold() {
+    const metricId = document.getElementById('metricSelect').value;
+    if (!metricId) return;
+    const res = await fetch('/api/measurements / threshold ? metricId = ${ metricId }');
+    if (res.ok) {
+        const th = await res.json();
+        document.getElementById('minInput').value = th.min ?? '';
+        document.getElementById('maxInput').value = th.max ?? '';
+        document.getElementById('enabledInput').checked = th.enabled;
+    }
+}
+async function saveThreshold() {
+    const metricId = parseInt(document.getElementById('metricSelect').value);
+    const minVal = document.getElementById('minInput').value;
+    const maxVal = document.getElementById('maxInput').value;
+    const enabledVal = document.getElementById('enabledInput').checked;
+    const res = await fetch('/api/measurements/threshold', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            metricId: metricId,
+            min: minVal === '' ? null : parseFloat(minVal),
+            max: maxVal === '' ? null : parseFloat(maxVal),
+            enabled: enabledVal
+        })
     });
-
-    async function updateChart() {
-        try {
-            const response = await fetch('/api/measurements');
-            const data = await response.json();
-            chart.data.labels = data.map(item => item.time);
-            chart.data.datasets[0].data = data.map(item => item.value);
-            chart.update();
-        } catch (err) {
-            console.error('Ошибка загрузки графика:', err);
-        }
+    if (res.ok) {
+        const st = document.getElementById('saveStatus');
+        st.style.display = 'block';
+        setTimeout(() => st.style.display = 'none', 3000);
     }
-    async function loadThreshold() {
-        try {
-            const res = await fetch('/api/measurements/threshold');
-            if (res.ok) {
-                const th = await res.json();
-                document.getElementById('minInput').value = th.min ?? '';
-                document.getElementById('maxInput').value = th.max ?? '';
-                document.getElementById('enabledInput').checked = th.enabled;
-            }
-        } catch (err) {
-            console.error('Ошибка загрузки порогов:', err);
-        }
+}
+async function toggleErrorLog() {
+    const card = document.getElementById('errorLogCard');
+    if (card.style.display === 'none') {
+        card.style.display = 'block';
+        const res = await fetch('/api/measurements/error');
+        const data = await res.json();
+        document.getElementById('errorLogContent').innerText = data.log;
+    } else {
+        card.style.display = 'none';
     }
-    async function saveThreshold() {
-        const minVal = document.getElementById('minInput').value;
-        const maxVal = document.getElementById('maxInput').value;
-        const enabledVal = document.getElementById('enabledInput').checked;
-
-        const res = await fetch('/api/measurements/threshold', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                min: minVal === '' ? null : parseFloat(minVal),
-                max: maxVal === '' ? null : parseFloat(maxVal),
-                enabled: enabledVal
-            })
-        });
-
-        if (res.ok) {
-            const st = document.getElementById('saveStatus');
-            st.style.display = 'block';
-            setTimeout(() => st.style.display = 'none', 3000);
-        }
-    }
-
-    loadThreshold();
-    updateChart();
-    setInterval(updateChart, 30000);
+}
+async function onSourceChange() {
+    await loadMetrics();
+    await loadThreshold();
+    await updateDashboard();
+}
+async function onMetricChange() {
+    await loadThreshold();
+    await updateDashboard();
+}
+async function resetFilters() {
+    document.getElementById('sourceSelect').value = '';
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+    await loadMetrics();
+    await loadThreshold();
+    await updateDashboard();
+}
+(async () => {
+    await loadSources();
+    await loadMetrics();
+    await loadThreshold();
+    await updateDashboard();
+    setInterval(updateDashboard, 15000);
+})();
 </script>
